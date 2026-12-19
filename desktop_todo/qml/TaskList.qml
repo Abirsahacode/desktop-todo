@@ -1,54 +1,81 @@
-import QtQuick
+import QtQml
 
-ListModel {
+QtObject {
     id: tasks
 
-    signal edited()
-    readonly property int completed: {
-        let count = 0
-        for (let i = 0; i < tasks.count; ++i)
-            if (tasks.get(i).done) ++count
-        return count
+    // Keep the original order even while the view is sorted or filtered.
+    // Keys are local to this session. Duplicate titles are independent tasks.
+    property var items: []
+    property int nextKey: 1
+    property bool hideCompleted: false
+    readonly property int count: items.length
+    readonly property int completed: items.filter(t => t.done).length
+    readonly property var rows: {
+        const priority = []
+        const others = []
+        for (const task of items) {
+            if (task.done && hideCompleted) continue
+            if (task.starred && !task.done) priority.push(task)
+            else others.push(task)
+        }
+        return priority.concat(others)
     }
 
-    function add(text) {
+    signal edited()
+
+    function add(titles) {
+        if (!titles.length) return
+        const additions = titles.map(title => ({
+            key: nextKey++, title, done: false, starred: false
+        }))
+        items = items.concat(additions)
+        edited()
+    }
+
+    function update(key, changes) {
+        const i = items.findIndex(t => t.key === key)
+        if (i < 0) return
+        const revised = items.slice()
+        revised[i] = Object.assign({}, items[i], changes)
+        items = revised
+        edited()
+    }
+
+    function rename(key, text) {
         const title = text.trim()
         if (!title) return false
-        append({title: title, done: false})
-        edited()
+        update(key, {title})
         return true
     }
 
-    function toggle(index) {
-        setProperty(index, "done", !get(index).done)
-        edited()
+    function removeMatching(predicate) {
+        const removed = items.filter(predicate)
+        if (removed.length) {
+            items = items.filter(t => !predicate(t))
+            edited()
+        }
+        return removed
     }
 
-    function take(index) {
-        const item = {title: get(index).title, done: get(index).done}
-        remove(index)
-        edited()
-        return item
-    }
-
-    function undo(index, item) {
-        insert(Math.min(index, count), item)
+    function undo(removed) {
+        if (!removed.length) return
+        items = items.concat(removed).sort((a, b) => a.key - b.key)
         edited()
     }
 
     function snapshot() {
-        const items = []
-        for (let i = 0; i < count; ++i)
-            items.push({title: get(i).title, done: get(i).done})
-        return items
+        return items.map(t => t.starred
+                         ? { title: t.title, done: t.done, starred: true }
+                         : { title: t.title, done: t.done })
     }
 
-    function restore(items) {
-        if (!Array.isArray(items) || !items.every(item =>
-                item && typeof item.title === "string" && typeof item.done === "boolean"))
+    function restore(saved) {
+        if (!Array.isArray(saved) || !saved.every(t =>
+                t && typeof t.title === "string" && typeof t.done === "boolean"
+                && (t.starred === undefined || typeof t.starred === "boolean")))
             throw new Error("Invalid task list")
-        clear()
-        for (const item of items)
-            append({title: item.title, done: item.done})
+        items = saved.map(t => ({
+            key: nextKey++, title: t.title, done: t.done, starred: t.starred === true
+        }))
     }
 }

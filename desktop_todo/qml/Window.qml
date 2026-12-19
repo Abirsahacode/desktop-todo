@@ -17,9 +17,7 @@ Window {
 
     function save() {
         if (!card.ready) return
-        card.saveFailed = !storage.save(JSON.stringify({
-            version: 1, pinned: card.pinned, tasks: card.tasks.snapshot()
-        }, null, 2) + "\n")
+        card.saveFailed = !storage.save(JSON.stringify(Object.assign(card.snapshot(), {pinned: card.pinned}), null, 2) + "\n")
     }
 
     Component.onCompleted: {
@@ -40,7 +38,7 @@ Window {
         anchors.centerIn: parent
         color: win.color
         radius: 0
-        tasks.onEdited: win.save()
+        onEdited: win.save()
         onRetry: win.save()
         onPinnedChanged: if (win.visible) win.save()
     }

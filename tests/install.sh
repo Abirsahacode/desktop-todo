@@ -13,7 +13,9 @@ data="$XDG_DATA_HOME/desktop-todo/tasks.json"
 printf 'unchanged' > "$data"
 sh install.sh
 sh install.sh
-cmp desktop_todo/qml/shell.qml "$dest/shell.qml"
+for file in Glyph.qml IconAction.qml TextAction.qml TaskList.qml TaskRow.qml TodoCard.qml shell.qml; do
+    cmp "desktop_todo/qml/$file" "$dest/$file"
+done
 touch "$dest/my-own-file"
 sh install.sh uninstall
 test ! -e "$dest/shell.qml"

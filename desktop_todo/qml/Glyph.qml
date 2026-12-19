@@ -8,6 +8,7 @@ Item {
     required property string glyph
     required property color color
     property int size: 20
+    property bool solid: false
     implicitWidth: size
     implicitHeight: size
 
@@ -17,6 +18,10 @@ Item {
         cross: "M6 6 L18 18 M6 18 L18 6",
         check: "M4 12 L10 18 L20 6",
         grip: "M9 5 v.1 M15 5 v.1 M9 12 v.1 M15 12 v.1 M9 19 v.1 M15 19 v.1",
+        edit: "M4 16 L16 4 Q18 2 20 4 Q22 6 20 8 L8 20 L3 21 Z M14 6 L18 10",
+        star: "M12 2.8 L14.9 8.8 L21.5 9.7 L16.7 14.3 L17.9 21 L12 17.8 L6.1 21 L7.3 14.3 L2.5 9.7 L9.1 8.8 Z",
+        up: "M6 15 L12 9 L18 15",
+        down: "M6 9 L12 15 L18 9",
         pin: "M8 4 H16 M9 4 V10 L5 14 V15 H19 V14 L15 10 V4 M12 15 V21"
     })
 
@@ -28,7 +33,7 @@ Item {
         ShapePath {
             strokeColor: icon.color
             strokeWidth: icon.glyph === "grip" ? 3.5 : 2.2
-            fillColor: "transparent"
+            fillColor: icon.solid ? icon.color : "transparent"
             capStyle: ShapePath.RoundCap
             joinStyle: ShapePath.RoundJoin
             PathSvg { path: icon.paths[icon.glyph] }

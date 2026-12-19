@@ -21,9 +21,7 @@ PanelWindow {
 
     function save() {
         if (!card.ready) return
-        file.setText(JSON.stringify({
-            version: 1, x: card.x, y: card.y, tasks: card.tasks.snapshot()
-        }, null, 2) + "\n")
+        file.setText(JSON.stringify(Object.assign(card.snapshot(), {x: card.x, y: card.y}), null, 2) + "\n")
     }
 
     TodoCard {
@@ -38,7 +36,7 @@ PanelWindow {
             panel.save()
         }
         onRetry: panel.save()
-        tasks.onEdited: panel.save()
+        onEdited: panel.save()
     }
 
     // Running straight from a checkout works even before the first save.

@@ -1,6 +1,6 @@
 # Desktop Todo
 
-A small offline checklist that stays where you put it. Type a task, press **Enter**, and tick it off when you're done. No account or sync service required. Once installed, it runs offline.
+An offline checklist for your desktop. Paste a list, star what matters, and hide completed tasks. Collapse it to a progress bar when you want the space back. No account or sync service required. Once installed, it runs offline.
 
 [**Download the latest release**](https://github.com/Abirsahacode/desktop-todo/releases/latest) · [Install the Wayland widget](#wayland-widget) · [Report an issue](https://github.com/Abirsahacode/desktop-todo/issues)
 
@@ -24,7 +24,7 @@ Open the [release downloads](https://github.com/Abirsahacode/desktop-todo/releas
 | Windows | `DesktopTodo.exe` |
 | Linux | `./DesktopTodo` inside the extracted folder |
 
-The v1.0.0 Linux and Windows downloads are for x86-64. Linux needs a modern glibc-based desktop with graphics and windowing libraries. The Windows version was tested under Wine. For macOS, use the Python launcher below. A native macOS build has not been verified.
+The Linux and Windows downloads are for x86-64. Linux needs a modern glibc-based desktop with graphics and windowing libraries. The Windows version was tested under Wine. For macOS, use the Python launcher below. A native macOS build has not been verified.
 
 These are unsigned community builds. If your OS blocks one or your architecture is missing, use the Python option below. The pin button requests an always-on-top window. Some window managers ignore this request.
 
@@ -61,7 +61,7 @@ sh install.sh
 qs -n -c desktop-todo
 ```
 
-The installer copies four QML files into `$XDG_CONFIG_HOME/quickshell/desktop-todo` (default `~/.config/quickshell/desktop-todo`). It leaves your compositor settings alone. To try the widget without installing it, run `qs -n -p ./desktop_todo/qml`. Run only one copy of the widget at a time.
+The installer copies the widget files into `$XDG_CONFIG_HOME/quickshell/desktop-todo` (default `~/.config/quickshell/desktop-todo`). It leaves your compositor settings alone. To try the widget without installing it, run `qs -n -p ./desktop_todo/qml`. Run only one copy of the widget at a time.
 
 - **Move** the widget by dragging its header. The initial location is near the top right of the first screen.
 - **Choose a monitor** by setting `DESKTOP_TODO_OUTPUT` to its connector name. For example, run `DESKTOP_TODO_OUTPUT=DP-1 qs -n -c desktop-todo`.
@@ -79,10 +79,17 @@ For optional automatic startup, add the appropriate line to your compositor conf
 
 ## Using your list
 
-- Add with **Enter** or **+**. Blank entries are ignored.
-- Click a checkbox or the task text to complete or reopen it.
-- Click **×** to remove a task. **Undo** restores the last removal for six seconds.
-- Scroll through long lists. The counter tracks completed tasks.
+| Action | How |
+| --- | --- |
+| Add tasks | Type or paste one task per line. **Shift+Enter** starts another line. Press **Enter** or click **+** to add them together. Blank lines are ignored. Each task can contain up to 500 characters. |
+| Prioritize | Click the **star** to bring an unfinished task to the top. Removing the star restores the original order. |
+| Edit | Click the **pencil** or press **F2** on a focused checkbox. **Enter** or the checkmark saves. **Esc** or **×** cancels the edit. |
+| Complete or reopen | Click the checkbox or task text. Reopening a starred task brings it back to the top. |
+| Focus on unfinished work | **Hide done** keeps completed tasks in the file. **Show done** brings them back. |
+| Remove | **×** removes a task. **Clear done** removes all completed tasks, including hidden ones. Use **Undo** within eight seconds to restore the last removal. Repeat to restore earlier removals from the same sequence. |
+| Collapse | Use the arrow in the header to toggle a compact progress view. **Ctrl+N** expands the list and focuses the input while the widget has keyboard focus. |
+
+Stars, edits, completion, and the collapsed and filtered views are saved automatically. Earlier lists open without conversion. Save any in-progress edits before you close the app.
 
 ## Your data
 
