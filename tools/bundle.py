@@ -24,6 +24,15 @@ subprocess.run([
     "desktop_todo/__main__.py",
 ], check=True)
 
+if system == "Linux":
+    # Keep Python and Qt, but use the desktop's own GTK, X11 and system
+    # libraries. Bundling the build host's copies can require a newer glibc.
+    host_libs = root / "build" / "host-libs"
+    host_libs.mkdir(exist_ok=True)
+    for lib in (app / "_internal").glob("lib*.so*"):
+        if not lib.is_symlink() and not lib.name.startswith("libpython"):
+            lib.replace(host_libs / lib.name)
+
 if system == "Darwin":
     exe = app.with_suffix(".app") / "Contents/MacOS/DesktopTodo"
 elif system == "Windows":

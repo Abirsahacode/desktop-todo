@@ -11,3 +11,4 @@ tasks.json
 window.json
 *.lock
 *.qmlc
+.desktop-todo-env/

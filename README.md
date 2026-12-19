@@ -1,6 +1,6 @@
 # Desktop Todo
 
-A small offline checklist that stays where you put it. Type a task, press **Enter**, and tick it off when you're done. No account, sync service, or network connection required.
+A small offline checklist that stays where you put it. Type a task, press **Enter**, and tick it off when you're done. No account or sync service required. Once installed, it runs offline.
 
 [**Download the latest release**](https://github.com/Abirsahacode/desktop-todo/releases/latest) · [Install the Wayland widget](#wayland-widget) · [Report an issue](https://github.com/Abirsahacode/desktop-todo/issues)
 
@@ -22,14 +22,17 @@ Open the [release downloads](https://github.com/Abirsahacode/desktop-todo/releas
 | Platform | Open after extraction |
 | --- | --- |
 | Windows | `DesktopTodo.exe` |
-| macOS | `DesktopTodo.app` |
 | Linux | `./DesktopTodo` inside the extracted folder |
+
+The v1.0.0 Linux and Windows downloads are for x86-64. Linux needs a modern glibc-based desktop with graphics and windowing libraries. The Windows version was tested under Wine. For macOS, use the Python launcher below. A native macOS build has not been verified.
 
 These are unsigned community builds. If your OS blocks one or your architecture is missing, use the Python option below. The pin button requests an always-on-top window. Some window managers ignore this request.
 
 ### Run with Python
 
-Use Python 3.10 or newer with a compatible PySide6 wheel. From an extracted copy of the [source](https://github.com/Abirsahacode/desktop-todo/archive/refs/heads/main.zip), run the following commands.
+Download and extract the [project ZIP](https://github.com/Abirsahacode/desktop-todo/archive/refs/heads/main.zip). With Python 3.10–3.14, pip and venv installed, open **Start.cmd** on Windows or run **`sh Start.command`** on macOS or Linux. The first launch downloads Qt into a private environment inside the extracted folder. Later launches work offline. If you move the extracted folder, remove its `.desktop-todo-env` directory before launching again.
+
+For a manual installation, use the commands below from the extracted folder instead.
 
 **Linux or macOS**
 
