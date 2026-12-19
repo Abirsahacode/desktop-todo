@@ -1,0 +1,37 @@
+import QtQuick
+import QtQuick.Shapes
+
+// A small set of strokes in a 24-unit grid. No desktop icon theme required.
+Item {
+    id: icon
+
+    required property string glyph
+    required property color color
+    property int size: 20
+    implicitWidth: size
+    implicitHeight: size
+
+    readonly property var paths: ({
+        list: "M11 20 H6 Q3 20 3 17 V6 Q3 3 6 3 H16 Q19 3 19 6 V11 M8 8 H14 M8 12 H10 M14 18 L17 21 L22 15",
+        plus: "M5 12 H19 M12 5 V19",
+        cross: "M6 6 L18 18 M6 18 L18 6",
+        check: "M4 12 L10 18 L20 6",
+        grip: "M9 5 v.1 M15 5 v.1 M9 12 v.1 M15 12 v.1 M9 19 v.1 M15 19 v.1",
+        pin: "M8 4 H16 M9 4 V10 L5 14 V15 H19 V14 L15 10 V4 M12 15 V21"
+    })
+
+    Shape {
+        width: 24
+        height: 24
+        anchors.centerIn: parent
+        scale: icon.size / 24
+        ShapePath {
+            strokeColor: icon.color
+            strokeWidth: icon.glyph === "grip" ? 3.5 : 2.2
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathSvg { path: icon.paths[icon.glyph] }
+        }
+    }
+}

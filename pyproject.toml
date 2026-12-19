@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "desktop-todo"
+version = "1.0.0"
+description = "A small offline checklist for your desktop"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["PySide6-Essentials>=6.8,<7"]
+
+[project.urls]
+Repository = "https://github.com/Abirsahacode/desktop-todo"
+
+[project.gui-scripts]
+desktop-todo = "desktop_todo.__main__:main"
+
+[tool.setuptools]
+packages = ["desktop_todo", "desktop_todo.qml"]
+
+[tool.setuptools.package-data]
+desktop_todo = ["qml/*.qml"]
