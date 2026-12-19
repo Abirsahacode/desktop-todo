@@ -17,7 +17,7 @@ Rectangle {
     property bool saveFailed: false
     property string loadError: ""
     signal retry()
-    signal moveBy(real dx, real dy)
+    signal moveTo(real left, real top)
     signal moved()
 
     implicitWidth: 352
@@ -135,19 +135,35 @@ Rectangle {
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 property point grab
                 property bool moving: false
+
+                function track(mouse) {
+                    // Measure in the stationary parent, keeping the same point
+                    // on the card under the pointer even after hitting an edge.
+                    const pointer = mapToItem(card.parent, mouse.x, mouse.y)
+                    const left = pointer.x - grab.x
+                    const top = pointer.y - grab.y
+                    if (!moving && Math.hypot(left - card.x, top - card.y) < 3)
+                        return
+                    moving = true
+                    card.moveTo(left, top)
+                }
+
+                function finish() {
+                    if (!moving) return
+                    moving = false
+                    card.moved()
+                }
+
                 onPressed: mouse => {
-                    grab = Qt.point(mouse.x, mouse.y)
+                    grab = mapToItem(card, mouse.x, mouse.y)
                     moving = false
                 }
-                onPositionChanged: mouse => {
-                    if (!pressed) return
-                    const dx = mouse.x - grab.x
-                    const dy = mouse.y - grab.y
-                    if (!moving && Math.abs(dx) + Math.abs(dy) < 4) return
-                    moving = true
-                    card.moveBy(dx, dy)
+                onPositionChanged: mouse => { if (pressed) track(mouse) }
+                onReleased: mouse => {
+                    track(mouse)
+                    finish()
                 }
-                onReleased: if (moving) card.moved()
+                onCanceled: finish()
             }
         }
 

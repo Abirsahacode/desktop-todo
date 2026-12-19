@@ -13,30 +13,30 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    anchors { top: true; left: true }
-    implicitWidth: Math.min(card.implicitWidth, screen.width)
-    implicitHeight: Math.ceil(card.implicitHeight)
+    // Keep the Wayland surface still. Only the card receives pointer events.
+    anchors { top: true; bottom: true; left: true; right: true }
+    mask: Region { item: card }
 
-    property point position: Qt.point(screen.width - implicitWidth - 24, 64)
-    margins.left: Math.max(0, Math.min(position.x, screen.width - implicitWidth))
-    margins.top: Math.max(0, Math.min(position.y, screen.height - implicitHeight))
+    property point position: Qt.point(width - card.width - 24, 64)
 
     function save() {
         if (!card.ready) return
         file.setText(JSON.stringify({
-            version: 1, x: margins.left, y: margins.top, tasks: card.tasks.snapshot()
+            version: 1, x: card.x, y: card.y, tasks: card.tasks.snapshot()
         }, null, 2) + "\n")
     }
 
     TodoCard {
         id: card
-        width: panel.implicitWidth
         ready: false
-        onMoveBy: (dx, dy) => {
-            panel.position = Qt.point(panel.margins.left + Math.round(dx),
-                                      panel.margins.top + Math.round(dy))
+        width: Math.min(implicitWidth, panel.width)
+        x: Math.max(0, Math.min(panel.position.x, panel.width - width))
+        y: Math.max(0, Math.min(panel.position.y, panel.height - height))
+        onMoveTo: (left, top) => panel.position = Qt.point(left, top)
+        onMoved: {
+            panel.position = Qt.point(Math.round(x), Math.round(y))
+            panel.save()
         }
-        onMoved: panel.save()
         onRetry: panel.save()
         tasks.onEdited: panel.save()
     }
