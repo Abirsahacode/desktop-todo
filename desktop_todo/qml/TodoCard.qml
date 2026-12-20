@@ -25,6 +25,7 @@ Rectangle {
     property int alpha: 90
     property int minutes: 25
     property bool settingsOpen: false
+    onSettingsOpenChanged: if (!settingsOpen) controller.page = false
     property int menuKey: -1
     property int scheduleKey: -1
     property int dropIndex: -1
@@ -37,6 +38,12 @@ Rectangle {
     property bool desktopLayer: true
     property bool pinned: false
     property alias tasks: modelTasks
+    property alias sync: controller
+    readonly property bool editingList: editingKey >= 0 || menuKey >= 0 || dragIndex >= 0 || undoTimer.running
+    SyncController {
+        id: controller
+        host: card
+    }
     property bool ready: true
     property bool saveFailed: false
     property string loadError: ""
@@ -55,12 +62,20 @@ Rectangle {
 
     TaskList {
         id: modelTasks
-        onEdited: card.edited()
+        onEdited: {
+            controller.changed()
+            card.edited()
+        }
     }
 
     function snapshot() {
-        return {version: 2, cardWidth, listHeight, alpha, minutes, followTheme, tasks: modelTasks.snapshot(), collapsed,
-                hideCompleted: modelTasks.hideCompleted}
+        const saved = {version: 2, cardWidth, listHeight, alpha, minutes, followTheme,
+                       tasks: modelTasks.snapshot(), collapsed, hideCompleted: modelTasks.hideCompleted}
+        if (controller.state) {
+            saved.version = 3
+            saved.todoist = controller.snapshot()
+        }
+        return saved
     }
 
     function loadPreferences(state) {
@@ -77,14 +92,19 @@ Rectangle {
     function restore(text) {
         try {
             const state = JSON.parse(text)
-            if (state.version !== undefined && state.version !== 1 && state.version !== 2)
+            if (state.version !== undefined && ![1, 2, 3].includes(state.version))
                 throw new Error("Unsupported file version")
+            if (state.version === 3) {
+                controller.restore(state.todoist)
+                modelTasks.linked = true
+            }
             modelTasks.restore(state.tasks)
             loadPreferences(state)
             modelTasks.hideCompleted = state.hideCompleted !== false
             collapsed = state.collapsed === true
             ready = true
             Qt.callLater(tick)
+            controller.schedule(1500)
             return state
         } catch (e) {
             ready = false
@@ -196,7 +216,9 @@ Rectangle {
     function removeTask(key) {
         if (!finishEdit()) return
         menuKey = -1
-        const removed = modelTasks.removeMatching(t => key === null ? t.done && !t.repeat : t.key === key)
+        const matches = t => key === null ? t.done && !t.repeat : t.key === key
+        for (const task of modelTasks.items) if (matches(task)) controller.remove(task)
+        const removed = modelTasks.removeMatching(matches)
         if (!removed.length) return
         undoTimer.batches = undoTimer.batches.concat([removed])
         undoTimer.restart()
@@ -208,7 +230,10 @@ Rectangle {
         if (removed.toggle) {
             const prev = removed.toggle
             modelTasks.update(prev.key, {done: false, resume: ""})
-        } else modelTasks.undo(removed)
+        } else {
+            for (const entry of removed) controller.restoreRemoved(entry.task.uid)
+            modelTasks.undo(removed)
+        }
         undoTimer.batches = undoTimer.batches.slice(0, -1)
         if (undoTimer.batches.length) undoTimer.restart()
         else undoTimer.stop()
@@ -314,7 +339,7 @@ Rectangle {
                     color: card.starColor
                 }
                 Glyph {
-                    visible: !upNext.visible
+                    visible: !upNext.visible && !(controller.connected && card.width < 350)
                     glyph: "list"
                     size: 22
                     color: card.accent
@@ -361,6 +386,20 @@ Rectangle {
                     onToggled: card.pinned = checked
                     fill: checked ? card.accent : "transparent"
                     ink: checked ? card.onAccent : card.muted
+                }
+                IconAction {
+                    objectName: "syncIndicator"
+                    visible: controller.connected && !card.settingsOpen && !card.collapsed
+                    glyph: controller.error || modelTasks.reviews ? "alert" : "sync"
+                    label: controller.error || controller.status
+                    ink: controller.error || modelTasks.reviews ? card.errorInk : card.accent
+                    iconSize: 16
+                    onClicked: {
+                        if (!card.finishEdit()) return
+                        card.menuKey = -1
+                        card.settingsOpen = true
+                        controller.page = true
+                    }
                 }
                 IconAction {
                     objectName: "preferences"

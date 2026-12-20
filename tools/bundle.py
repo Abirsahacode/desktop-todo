@@ -19,7 +19,7 @@ app = dist / "DesktopTodo"
 
 subprocess.run([
     sys.executable, "-m", "PyInstaller", "--noconfirm", "--windowed",
-    "--name", "DesktopTodo", "--add-data", "desktop_todo/qml:qml",
+    "--name", "DesktopTodo", "--paths", ".", "--add-data", "desktop_todo/qml:qml",
     "--osx-bundle-identifier", "io.github.abirsahacode.desktop-todo",
     "desktop_todo/__main__.py",
 ], check=True)

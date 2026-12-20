@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "desktop-todo"
-version = "1.2.0"
+version = "1.3.0"
 description = "A small offline checklist for your desktop"
 readme = "README.md"
 license = "MIT"
@@ -21,4 +21,4 @@ desktop-todo = "desktop_todo.__main__:main"
 packages = ["desktop_todo", "desktop_todo.qml"]
 
 [tool.setuptools.package-data]
-desktop_todo = ["qml/*.qml"]
+desktop_todo = ["qml/*.qml", "qml/*.py"]

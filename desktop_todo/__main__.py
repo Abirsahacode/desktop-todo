@@ -4,10 +4,23 @@ from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import (
     QIODevice, QLockFile, QObject, QSaveFile, QStandardPaths, QUrl, Slot,
+    QRunnable, QThreadPool, Signal,
 )
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtWidgets import QApplication, QMessageBox
+
+from desktop_todo.qml.todoist_sync import handle_json
+
+
+class SyncJob(QRunnable):
+    def __init__(self, payload, storage):
+        super().__init__()
+        self.payload = payload
+        self.storage = storage
+
+    def run(self):
+        self.storage.synchronized.emit(handle_json(self.payload, "window"))
 
 
 class Storage(QObject):
@@ -16,6 +29,12 @@ class Storage(QObject):
     def __init__(self, folder: Path):
         super().__init__()
         self.path = folder / "window.json"
+
+    synchronized = Signal(str)
+
+    @Slot(str)
+    def synchronize(self, payload):
+        QThreadPool.globalInstance().start(SyncJob(payload, self))
 
     @Slot(result="QVariant")
     def read(self):

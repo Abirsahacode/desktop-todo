@@ -31,6 +31,15 @@ Window {
         show()
     }
 
+    Connections {
+        target: card.sync
+        function onRequest(payload) { win.storage.synchronize(payload) }
+    }
+    Connections {
+        target: win.storage
+        function onSynchronized(response) { card.sync.receive(response) }
+    }
+
     TodoCard {
         id: card
         ready: false

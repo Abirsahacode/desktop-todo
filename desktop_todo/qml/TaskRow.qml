@@ -115,6 +115,13 @@ Item {
                 font.strikeout: row.done
                 color: row.done ? row.host.muted : row.host.ink
             }
+            TextAction {
+                visible: !!row.task?.review
+                objectName: "keepCopy" + row.index
+                text: "Local copy · Sync separately"
+                ink: row.host.accent
+                onClicked: row.host.changeTask(row.task.key, {review: false})
+            }
             Text {
                 id: dateLabel
                 width: parent.width

@@ -41,6 +41,41 @@ PanelWindow {
         onEdited: panel.save()
     }
 
+    // Send the request over stdin. Neither tasks nor credentials belong in argv.
+    Connections {
+        target: card.sync
+        function onRequest(payload) {
+            worker.payload = payload
+            worker.running = true
+            watchdog.restart()
+        }
+    }
+    Process {
+        id: worker
+        property string payload: ""
+        command: ["python3", "-I", Quickshell.shellPath("todoist_sync.py")]
+        stdinEnabled: true
+        stdout: StdioCollector { id: result; waitForEnd: true }
+        onStarted: {
+            write(payload + "\n")
+            payload = ""
+        }
+        onExited: (code, status) => {
+            watchdog.stop()
+            payload = ""
+            card.sync.receive(code === 0 && status === 0 ? result.text : "")
+        }
+    }
+    Timer {
+        id: watchdog
+        interval: 75000
+        onTriggered: {
+            worker.payload = ""
+            worker.running = false
+            card.sync.receive("")
+        }
+    }
+
     Noctalia { id: themeSource }
 
     Process {
@@ -58,7 +93,7 @@ PanelWindow {
             }
         }
         function status(): string {
-            return JSON.stringify({ready: card.ready, capture: overlay.visible,
+            return JSON.stringify({ready: card.ready, capture: overlay.visible, syncing: card.sync.connected,
                                    themed: !!card.theme && card.followTheme, saved: !card.saveFailed})
         }
     }

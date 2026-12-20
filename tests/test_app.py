@@ -426,3 +426,54 @@ class TestWindow(unittest.TestCase):
         self.assertEqual(self.window.width(), 360)
         for key, expected in {"alpha": 91, "minutes": 30, "listHeight": 276}.items():
             self.assertEqual(self.item("card").property(key), expected)
+
+    def test_todoist_session_preview_sync_pause_and_disconnect(self):
+        from unittest.mock import patch
+        from desktop_todo.qml import todoist_sync as sync
+        from test_sync import FakeTodoist, remote
+
+        def wait_for(predicate):
+            for _ in range(90):
+                QTest.qWait(40)
+                time.sleep(0.006)  # Give the Python sync worker a turn.
+                if predicate():
+                    return
+            self.fail("Timed out waiting for sync")
+
+        def settings():
+            return json.loads(self.store.read()).get("todoist", {})
+
+        api = FakeTodoist()
+        api.put(remote())
+        with patch.object(sync.Client, "read", api.read), patch.object(sync.Client, "write", api.write), \
+                patch.object(sync.Client, "call", side_effect=AssertionError("No network")):
+            self.launch()
+            self.add("From desktop")
+            self.click("preferences")
+            self.click("syncSettings")
+            if self.item("rememberToken").isVisible():
+                self.click("rememberToken")
+            self.item("syncToken").setProperty("text", "fake-secret-sample")
+            self.click("syncConnect")
+            wait_for(lambda: self.item("syncConnect").property("text") == "Connect and sync")
+            self.assertFalse(api.batches)
+            self.assertFalse(settings())
+            self.click("syncConnect")
+            wait_for(lambda: settings().get("lastSync") and not settings()["dirty"])
+            self.assertEqual(len(api.batches), 1)
+            self.assertEqual(len(self.tasks()), 2)
+            self.assertFalse(settings()["state"]["remember"])
+            self.assertNotIn("fake-secret-sample", self.store.read())
+            self.assertFalse(self.item("syncToken").property("text"))
+            api.put(remote(title="Renamed on phone"))
+            self.click("syncNow")
+            wait_for(lambda: self.tasks()[1]["title"] == "Renamed on phone")
+            self.click("syncPause")
+            self.assertTrue(settings()["paused"])
+            self.click("syncDisconnect")
+            self.click("syncDisconnect")
+            wait_for(lambda: not settings()["connected"])
+            self.window.close()
+            self.launch()
+            self.assertTrue(self.item("card").property("ready"))
+            self.assertEqual(len(self.tasks()), 2)

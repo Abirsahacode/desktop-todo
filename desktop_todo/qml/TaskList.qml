@@ -5,6 +5,18 @@ QtObject {
     property Schedule schedule: Schedule {}
     property var items: []
     property int nextKey: 1
+    property bool linked: false
+    readonly property int reviews: items.filter(t => t.review).length
+
+    function newId() {
+        // This identifier is for joining rows across sessions, never for authentication.
+        return "local-" + Date.now().toString(36) + "-" + nextKey + "-" + Math.random().toString(36).slice(2)
+    }
+
+    function enableIds() {
+        linked = true
+        items = items.map(t => t.uid ? t : Object.assign({}, t, {uid: newId()}))
+    }
     property bool hideCompleted: true
     readonly property int count: items.length
     readonly property int completed: items.filter(t => t.done).length
@@ -28,6 +40,7 @@ QtObject {
         if (!titles.length) return
         const additions = titles.map(line => Object.assign(
             {key: nextKey++, done: false, starred: false}, schedule.parse(line)))
+        if (linked) for (const task of additions) task.uid = newId()
         items = items.concat(additions)
         edited()
     }
@@ -101,6 +114,7 @@ QtObject {
         for (const entry of removed) {
             const task = Object.assign({}, entry.task)
             if (focusTask) task.endsAt = 0
+            if (linked && !task.uid) task.uid = newId()
             restored.splice(entry.index, 0, task)
         }
         items = restored
@@ -110,15 +124,17 @@ QtObject {
     function snapshot() {
         return items.map(t => {
             const entry = {title: t.title, done: t.done}
-            for (const field of ["starred", "due", "repeat", "resume", "endsAt"])
+            for (const field of ["starred", "due", "repeat", "resume", "endsAt", "uid", "review"])
                 if (t[field]) entry[field] = t[field]
             return entry
         })
     }
 
-    function restore(saved) {
+    function restore(saved, keepKeys = false) {
         if (!Array.isArray(saved) || !saved.every(t =>
                 t && typeof t.title === "string" && typeof t.done === "boolean"
+                && (!linked || (typeof t.uid === "string" && /^[a-z0-9-]{8,100}$/.test(t.uid)))
+                && (t.review === undefined || typeof t.review === "boolean")
                 && (t.starred === undefined || typeof t.starred === "boolean")
                 && (t.due === undefined || schedule.valid(t.due))
                 && (t.repeat === undefined || (t.due && ["daily","weekly"].includes(t.repeat)))
@@ -127,6 +143,10 @@ QtObject {
                 && (t.endsAt === undefined || (!t.done && Number.isFinite(t.endsAt) && t.endsAt > 0)))
                 || saved.filter(t => t.endsAt).length > 1)
             throw new Error("Invalid task list")
-        items = saved.map(t => Object.assign({}, t, {key: nextKey++, starred: t.starred === true}))
+        if (linked && new Set(saved.map(t => t.uid)).size !== saved.length)
+            throw new Error("Duplicate task identities")
+        const keys = new Map()
+        if (keepKeys) for (const task of items) keys.set(task.uid, task.key)
+        items = saved.map(t => Object.assign({}, t, {key: keys.get(t.uid) ?? nextKey++, starred: t.starred === true}))
     }
 }

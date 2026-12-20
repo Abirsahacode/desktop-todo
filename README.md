@@ -1,8 +1,8 @@
 # Desktop Todo
 
-An offline checklist for your desktop. Star and reorder tasks, schedule routines and run a focus timer. Collapse the list to work through one task at a time. The Wayland widget can also capture tasks over other apps.
+A desktop checklist that works offline, with optional two-way sync through Todoist. Star and reorder tasks, schedule routines and run a focus timer. Collapse the list to work through one task at a time. The Wayland widget can also capture tasks over other apps.
 
-[**Download the latest release**](https://github.com/Abirsahacode/desktop-todo/releases/latest) · [Install the Wayland widget](#wayland-widget) · [Report an issue](https://github.com/Abirsahacode/desktop-todo/issues)
+[**Download the latest release**](https://github.com/Abirsahacode/desktop-todo/releases/latest) · [Install the Wayland widget](#wayland-widget) · [Set up sync](#sync-with-todoist) · [Report an issue](https://github.com/Abirsahacode/desktop-todo/issues)
 
 <img src="docs/preview.png" width="472" alt="Desktop Todo with three open tasks, two completed tasks and a daily routine">
 
@@ -110,7 +110,27 @@ Use **••• → Schedule** to set or change a date. Enter `YYYY-MM-DD` and o
 
 Checking off a recurring task keeps it in Completed until the next scheduled day. It then reopens automatically, including after a restart. **Clear done** preserves these routines. Use **Remove** to end one.
 
-Changes save automatically. Finish in-progress edits before closing the app. Earlier lists open directly. The first change writes version 2 of the local file, which older builds cannot read. Back up your list before upgrading if you plan to switch back.
+Changes save automatically. Finish in-progress edits before closing the app. Earlier lists open directly. Local lists use version 2 of the file format. Connecting Todoist upgrades the file to version 3 and adds task IDs, sync history and pending changes. Back up your list before connecting if you might return to an older release.
+
+## Sync with Todoist
+
+Available from **Desktop Todo 1.3**. Sync starts only after you confirm. The Wayland widget needs Python 3.10 or later on your PATH for sync. The packaged window includes Python.
+
+<img src="docs/sync.png" width="352" alt="Todoist sync settings with an empty API token field and an option to remember the token in the desktop keyring">
+
+1. Open the sliders icon and choose **Todoist sync**. Open [Todoist on the web](https://app.todoist.com/app/settings/integrations/developer) and [copy your API token](https://www.todoist.com/help/todoist/integrations/find-your-api-token-Jpzx9IIlB) under **Settings → Integrations → Developer**. Paste it into the masked field in Desktop Todo. Keep this account-wide credential private.
+2. Choose **Preview sync**. Verify the account, project and open task counts. Preview reads Todoist without uploading tasks or changing your lists. The [Todoist Sync API](https://developer.todoist.com/api/v1/) returns account-wide project and task data. Desktop Todo only links tasks in a private personal project called **Desktop Todo**.
+3. Choose **Connect and sync** to create that project if needed and merge open tasks. On your phone, use the same Todoist account and open **Desktop Todo**. Test by adding a task there and clicking **Sync now** on the desktop.
+
+On Linux, **Remember in desktop keyring** uses `secret-tool` and an unlocked Secret Service keyring. Turn it off for session-only access. On other platforms, reconnect each time you start the app. The API token stays out of the saved list. **Disconnect** stops the connection, requests removal of any saved token and keeps both lists and their matching IDs. Reconnect with the same account and project to resume.
+
+### How sync behaves
+
+- **Timing** — Edits save locally first. The widget waits for the undo window to close before syncing removals. It checks for phone changes every minute by default. Click the sync icon to check now, pause, or choose 30 seconds, 1 minute or 5 minutes. Offline changes retry when the app is running.
+- **First sync** — Identical open tasks match one-to-one by title, star and schedule. Existing completed history stays local. Later syncs use IDs. A renamed project stays linked. Sharing, archiving or deleting the project stops sync.
+- **Task details** — Titles, completion, due dates and times, stars (Todoist P1) and simple daily or weekly routines sync. Manage complex recurrences and subtasks in Todoist. Keep this project flat to avoid completing or removing a parent with subtasks. Task order, layout and focus timers stay on the desktop.
+- **Conflicts** — Independent changes merge. When two edits compete, the widget keeps the phone version and a local copy for review. Choose **Sync separately** to keep both in Todoist or remove the local copy.
+- **Removal** — Removing a linked open task or a routine also removes it in Todoist. **Clear done** clears local history and preserves completed tasks in Todoist. Moving a task to another project in Todoist takes it out of this list.
 
 ## Your data
 
@@ -129,7 +149,7 @@ If reading fails, the app leaves the original file in place and disables editing
 
 ## Development
 
-From the project directory, use a virtual environment with `python -m pip install .`. Then run `python -m unittest discover -s tests -v`. On Linux, `sh tests/install.sh` checks install, update and removal in an isolated home folder. The tests use temporary lists.
+From the project directory, use a virtual environment with `python -m pip install .`. Then run `python -m unittest discover -s tests -v`. On Linux, `sh tests/install.sh` checks install, update and removal in an isolated home folder. The tests use temporary lists and a simulated Todoist account. They need no API token.
 
 To make a standalone build, install PyInstaller and run `python tools/bundle.py`. The script tests the bundled executable in an isolated folder before archiving it in `dist/`. See [the build workflow](.github/workflows/build.yml) for the dependency versions. Run `python tools/preview.py` to render the sample screenshot.
 
