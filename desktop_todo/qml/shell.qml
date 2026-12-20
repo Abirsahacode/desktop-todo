@@ -27,6 +27,8 @@ PanelWindow {
     TodoCard {
         id: card
         ready: false
+        theme: themeSource.palette
+        onFocusFinished: notify.running = true
         width: Math.min(implicitWidth, panel.width)
         x: Math.max(0, Math.min(panel.position.x, panel.width - width))
         y: Math.max(0, Math.min(panel.position.y, panel.height - height))
@@ -37,6 +39,48 @@ PanelWindow {
         }
         onRetry: panel.save()
         onEdited: panel.save()
+    }
+
+    Noctalia { id: themeSource }
+
+    Process {
+        id: notify
+        command: ["notify-send", "-a", "Desktop Todo", "Focus session complete"]
+    }
+
+    IpcHandler {
+        target: "todo"
+        function capture(): void {
+            if (overlay.visible) popup.dismiss()
+            else {
+                overlay.visible = true
+                Qt.callLater(() => popup.activate())
+            }
+        }
+        function status(): string {
+            return JSON.stringify({ready: card.ready, capture: overlay.visible,
+                                   themed: !!card.theme && card.followTheme, saved: !card.saveFailed})
+        }
+    }
+
+    PanelWindow {
+        id: overlay
+        visible: false
+        screen: panel.screen
+        WlrLayershell.namespace: "desktop-todo-capture"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        implicitWidth: Math.min(426, screen.width)
+        implicitHeight: popup.implicitHeight
+
+        QuickCapture {
+            id: popup
+            width: parent.width
+            host: card
+            onDismissed: overlay.visible = false
+        }
     }
 
     // Running straight from a checkout works even before the first save.

@@ -22,6 +22,9 @@ Item {
         star: "M12 2.8 L14.9 8.8 L21.5 9.7 L16.7 14.3 L17.9 21 L12 17.8 L6.1 21 L7.3 14.3 L2.5 9.7 L9.1 8.8 Z",
         up: "M6 15 L12 9 L18 15",
         down: "M6 9 L12 15 L18 9",
+        more: "M5 12 h.1 M12 12 h.1 M19 12 h.1",
+        settings: "M3 7 H6 M12 7 H21 M3 17 H12 M18 17 H21 M6 7 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M12 17 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0",
+        timer: "M12 7 V12 L16 14 M12 3 a9 9 0 1 0 0 18 a9 9 0 1 0 0 -18",
         pin: "M8 4 H16 M9 4 V10 L5 14 V15 H19 V14 L15 10 V4 M12 15 V21"
     })
 
@@ -32,7 +35,7 @@ Item {
         scale: icon.size / 24
         ShapePath {
             strokeColor: icon.color
-            strokeWidth: icon.glyph === "grip" ? 3.5 : 2.2
+            strokeWidth: icon.glyph === "grip" || icon.glyph === "more" ? 3.5 : 2.2
             fillColor: icon.solid ? icon.color : "transparent"
             capStyle: ShapePath.RoundCap
             joinStyle: ShapePath.RoundJoin

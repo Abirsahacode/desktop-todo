@@ -1,10 +1,10 @@
 # Desktop Todo
 
-An offline checklist for your desktop. Paste a list, star what matters, and hide completed tasks. Collapse it to a progress bar when you want the space back. No account or sync service required. Once installed, it runs offline.
+An offline checklist for your desktop. Star and reorder tasks, schedule routines and run a focus timer. Collapse the list to work through one task at a time. The Wayland widget can also capture tasks over other apps.
 
 [**Download the latest release**](https://github.com/Abirsahacode/desktop-todo/releases/latest) · [Install the Wayland widget](#wayland-widget) · [Report an issue](https://github.com/Abirsahacode/desktop-todo/issues)
 
-<img src="docs/preview.png" width="472" alt="Desktop Todo with four sample tasks, two checked off and two remaining">
+<img src="docs/preview.png" width="472" alt="Desktop Todo with three open tasks, two completed tasks and a daily routine">
 
 ## Choose a version
 
@@ -63,7 +63,7 @@ qs -n -c desktop-todo
 
 The installer copies the widget files into `$XDG_CONFIG_HOME/quickshell/desktop-todo` (default `~/.config/quickshell/desktop-todo`). It leaves your compositor settings alone. To try the widget without installing it, run `qs -n -p ./desktop_todo/qml`. Run only one copy of the widget at a time.
 
-- **Move** the widget by dragging its header. The initial location is near the top right of the first screen.
+- **Move** the widget by dragging its header or the grip beside the remaining count in compact mode. The initial location is near the top right of the first screen.
 - **Choose a monitor** by setting `DESKTOP_TODO_OUTPUT` to its connector name. For example, run `DESKTOP_TODO_OUTPUT=DP-1 qs -n -c desktop-todo`.
 - **Stop** an installed widget with `qs kill -c desktop-todo`.
 - **Update** by stopping the widget, rerunning `sh install.sh` from the new download, and starting it again.
@@ -77,19 +77,40 @@ For optional automatic startup, add the appropriate line to your compositor conf
 | Sway | `exec qs -n -c desktop-todo` |
 | Hyprland | `exec-once = qs -n -c desktop-todo` |
 
+### Quick capture on Wayland
+
+While the widget is running, call `qs ipc -c desktop-todo call todo capture` to toggle a small entry field above other apps. This example adds **Super+T** to Niri. Put the binding in your configuration if the key is free. Remove it when uninstalling.
+
+```kdl
+binds {
+    Mod+T repeat=false hotkey-overlay-title="Quick capture a task" { spawn "qs" "ipc" "-c" "desktop-todo" "call" "todo" "capture"; }
+}
+```
+
+Press **Enter** to add the tasks, or **Esc** to cancel. Either returns focus to your previous app. The popup shares the widget’s list and keeps a separate draft. Run `qs ipc -c desktop-todo call todo status` to check readiness, capture visibility, color integration and save status.
+
 ## Using your list
 
 | Action | How |
 | --- | --- |
-| Add tasks | Type or paste one task per line. **Shift+Enter** starts another line. Press **Enter** or click **+** to add them together. Blank lines are ignored. Each task can contain up to 500 characters. |
-| Prioritize | Click the **star** to bring an unfinished task to the top. Removing the star restores the original order. |
-| Edit | Click the **pencil** or press **F2** on a focused checkbox. **Enter** or the checkmark saves. **Esc** or **×** cancels the edit. |
-| Complete or reopen | Click the checkbox or task text. Reopening a starred task brings it back to the top. |
-| Focus on unfinished work | **Hide done** keeps completed tasks in the file. **Show done** brings them back. |
-| Remove | **×** removes a task. **Clear done** removes all completed tasks, including hidden ones. Use **Undo** within eight seconds to restore the last removal. Repeat to restore earlier removals from the same sequence. |
-| Collapse | Use the arrow in the header to toggle a compact progress view. **Ctrl+N** expands the list and focuses the input while the widget has keyboard focus. |
+| Add | Type or paste one task per line. **Shift+Enter** starts another line. **Enter** or **+** adds the batch. Blank lines are ignored. Each line can contain up to 500 characters. |
+| Prioritize | **Star** puts unfinished tasks first. Drag **•••** up or down within a group, or focus a checkbox and use **Alt+Up/Down**. |
+| Edit | Click **••• → Edit** or press **F2** on a focused checkbox. **Enter** saves. **Esc** cancels. |
+| Complete | Click the task or checkbox. Open **Completed** below the active list to review or reopen tasks. |
+| Remove | Choose **••• → Remove**. **Clear done** removes finished one-time tasks. **Undo** is available for eight seconds after removal or when a completed task disappears from the list. |
+| Up next | Collapse with the header arrow. Click the displayed task to check it off and advance. **Ctrl+N** expands and focuses the input when the widget has keyboard focus. |
+| Focus | Choose **••• → Focus** to start a 25-minute timer. Starting another replaces it. Stop it from the timer bar or complete the task. The timer survives restarts. The Wayland widget uses `notify-send`, when available, to announce the end of an active session without the task name. |
+| Customize | The sliders icon opens settings for width, maximum list height, background opacity and focus duration. The widget can follow Noctalia’s generated Kitty theme or its older `colors.json` palette. Missing palettes fall back to the built-in colors. |
 
-Stars, edits, completion, and the collapsed and filtered views are saved automatically. Earlier lists open without conversion. Save any in-progress edits before you close the app.
+### Dates and routines
+
+Add a date or time at the end of a new task. The input previews the schedule before you submit a single task. Examples include `Submit assignment tomorrow 5pm`, `Call Sam Friday`, `Renew pass 2027-05-20 09:30`, `Read daily at 8am` and `Shop every Saturday`. Dates and times use your local clock. A time by itself applies to today. Prefix a line with a backslash to keep it literal, as in `\Call tomorrow`.
+
+Use **••• → Schedule** to set or change a date. Enter `YYYY-MM-DD` and optionally a 24-hour time, or use **Today** or **Tomorrow**. Click **↻ Once** to cycle between once, daily and weekly. Choose **Save** to apply, or **Clear** then **Save** to remove the schedule. Overdue tasks are marked in the list. Due dates do not send notifications.
+
+Checking off a recurring task keeps it in Completed until the next scheduled day. It then reopens automatically, including after a restart. **Clear done** preserves these routines. Use **Remove** to end one.
+
+Changes save automatically. Finish in-progress edits before closing the app. Earlier lists open directly. The first change writes version 2 of the local file, which older builds cannot read. Back up your list before upgrading if you plan to switch back.
 
 ## Your data
 

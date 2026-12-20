@@ -6,7 +6,7 @@ Button {
     required property string glyph
     required property string label
     property color ink: "#a5b4ba"
-    property color highlight: "#f4f8f9"
+    property color highlight: ink
     property color fill: "transparent"
     property int iconSize: 17
     property bool solid: false
@@ -23,7 +23,7 @@ Button {
         radius: 7
         color: action.down ? "#36ffffff"
                            : action.hovered || action.visualFocus ? "#21ffffff" : action.fill
-        border.color: action.visualFocus ? "#b4cad1" : "transparent"
+        border.color: action.visualFocus ? action.ink : "transparent"
     }
     contentItem: Glyph {
         glyph: action.glyph

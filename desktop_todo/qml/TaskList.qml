@@ -2,32 +2,32 @@ import QtQml
 
 QtObject {
     id: tasks
-
-    // Keep the original order even while the view is sorted or filtered.
-    // Keys are local to this session. Duplicate titles are independent tasks.
+    property Schedule schedule: Schedule {}
     property var items: []
     property int nextKey: 1
-    property bool hideCompleted: false
+    property bool hideCompleted: true
     readonly property int count: items.length
     readonly property int completed: items.filter(t => t.done).length
+    readonly property int clearable: items.filter(t => t.done && !t.repeat).length
+    readonly property int openCount: count - completed
+    readonly property var focusTask: items.find(t => t.endsAt) ?? null
     readonly property var rows: {
-        const priority = []
-        const others = []
+        const priority = [], others = [], done = []
         for (const task of items) {
-            if (task.done && hideCompleted) continue
-            if (task.starred && !task.done) priority.push(task)
+            if (task.done) {
+                if (!hideCompleted) done.push(task)
+            } else if (task.starred) priority.push(task)
             else others.push(task)
         }
-        return priority.concat(others)
+        return priority.concat(others, done)
     }
-
+    readonly property var nextTask: openCount ? rows[0] : null
     signal edited()
 
     function add(titles) {
         if (!titles.length) return
-        const additions = titles.map(title => ({
-            key: nextKey++, title, done: false, starred: false
-        }))
+        const additions = titles.map(line => Object.assign(
+            {key: nextKey++, done: false, starred: false}, schedule.parse(line)))
         items = items.concat(additions)
         edited()
     }
@@ -48,8 +48,47 @@ QtObject {
         return true
     }
 
+    function toggle(task) {
+        const resume = !task.done && task.repeat ? schedule.nextDue(task.due, task.repeat) : ""
+        update(task.key, {done: !task.done, resume, endsAt: 0})
+    }
+
+    function setSchedule(task, due, cadence) {
+        const resume = task.done && cadence ? schedule.nextDue(due, cadence) : ""
+        update(task.key, {due, repeat: cadence, resume})
+    }
+
+    function refresh(time) {
+        schedule.now = time
+        if (!items.some(t => t.resume && t.resume.slice(0, 10) <= schedule.today)) return
+        items = items.map(t => t.resume && t.resume.slice(0, 10) <= schedule.today
+                          ? Object.assign({}, t, {done: false, due: t.resume, resume: ""}) : t)
+        edited()
+    }
+
+    function focus(key, minutes) {
+        const end = Date.now() + minutes * 60000
+        items = items.map(t => Object.assign({}, t, {endsAt: t.key === key && !t.done ? end : 0}))
+        edited()
+    }
+
+    // Only permute slots in the same group so starring and un-starring remain reversible.
+    function move(from, to) {
+        const task = rows[from], target = rows[to]
+        if (!task || !target || from === to || task.done || target.done
+                || !!task.starred !== !!target.starred) return
+        const copy = rows.slice()
+        copy.splice(to, 0, copy.splice(from, 1)[0])
+        let i = task.starred ? 0 : rows.filter(t => t.starred && !t.done).length
+        items = items.map(t => !t.done && !!t.starred === !!task.starred ? copy[i++] : t)
+        edited()
+    }
+
     function removeMatching(predicate) {
-        const removed = items.filter(predicate)
+        const removed = []
+        items.forEach((task, index) => {
+            if (predicate(task)) removed.push({task, index})
+        })
         if (removed.length) {
             items = items.filter(t => !predicate(t))
             edited()
@@ -58,24 +97,36 @@ QtObject {
     }
 
     function undo(removed) {
-        if (!removed.length) return
-        items = items.concat(removed).sort((a, b) => a.key - b.key)
+        const restored = items.slice()
+        for (const entry of removed) {
+            const task = Object.assign({}, entry.task)
+            if (focusTask) task.endsAt = 0
+            restored.splice(entry.index, 0, task)
+        }
+        items = restored
         edited()
     }
 
     function snapshot() {
-        return items.map(t => t.starred
-                         ? { title: t.title, done: t.done, starred: true }
-                         : { title: t.title, done: t.done })
+        return items.map(t => {
+            const entry = {title: t.title, done: t.done}
+            for (const field of ["starred", "due", "repeat", "resume", "endsAt"])
+                if (t[field]) entry[field] = t[field]
+            return entry
+        })
     }
 
     function restore(saved) {
         if (!Array.isArray(saved) || !saved.every(t =>
                 t && typeof t.title === "string" && typeof t.done === "boolean"
-                && (t.starred === undefined || typeof t.starred === "boolean")))
+                && (t.starred === undefined || typeof t.starred === "boolean")
+                && (t.due === undefined || schedule.valid(t.due))
+                && (t.repeat === undefined || (t.due && ["daily","weekly"].includes(t.repeat)))
+                && (t.resume === undefined || (t.done && t.repeat && schedule.valid(t.resume)))
+                && (!t.done || !t.repeat || t.resume)
+                && (t.endsAt === undefined || (!t.done && Number.isFinite(t.endsAt) && t.endsAt > 0)))
+                || saved.filter(t => t.endsAt).length > 1)
             throw new Error("Invalid task list")
-        items = saved.map(t => ({
-            key: nextKey++, title: t.title, done: t.done, starred: t.starred === true
-        }))
+        items = saved.map(t => Object.assign({}, t, {key: nextKey++, starred: t.starred === true}))
     }
 }

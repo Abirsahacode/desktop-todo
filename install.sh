@@ -4,7 +4,7 @@ set -eu
 umask 077
 dest=${XDG_CONFIG_HOME:-"$HOME/.config"}/quickshell/desktop-todo
 src=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/desktop_todo/qml
-files="Glyph.qml IconAction.qml TextAction.qml TaskRow.qml TaskList.qml TodoCard.qml shell.qml"
+files="CompletedBar.qml Composer.qml Noctalia.qml Preferences.qml QuickCapture.qml Schedule.qml Glyph.qml IconAction.qml TextAction.qml TaskRow.qml TaskList.qml TodoCard.qml shell.qml"
 marker=.desktop-todo-install
 
 die() { printf '%s\n' "$*" >&2; exit 1; }

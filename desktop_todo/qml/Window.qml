@@ -4,13 +4,13 @@ Window {
     id: win
     required property var storage
     title: "Desktop Todo"
-    color: "#151b1e"
     width: card.implicitWidth
     height: Math.ceil(card.implicitHeight)
     minimumWidth: card.implicitWidth
     maximumWidth: minimumWidth
     minimumHeight: Math.ceil(card.implicitHeight)
     maximumHeight: minimumHeight
+    color: "transparent"
     flags: Qt.Window | Qt.WindowTitleHint | Qt.WindowSystemMenuHint
            | Qt.WindowMinimizeButtonHint | Qt.WindowCloseButtonHint
            | (card.pinned ? Qt.WindowStaysOnTopHint : 0)
@@ -36,7 +36,6 @@ Window {
         ready: false
         desktopLayer: false
         anchors.centerIn: parent
-        color: win.color
         radius: 0
         onEdited: win.save()
         onRetry: win.save()

@@ -13,7 +13,9 @@ Rectangle {
         Component.onCompleted: tasks.restore([
             {title: "Water the basil", done: true},
             {title: "Pick up the library books", done: true},
-            {title: "Send the weekend photos", done: false, starred: true},
+            {title: "Send the weekend photos", done: false, starred: true,
+             due: tasks.schedule.shift(tasks.schedule.today, 1) + " 17:00"},
+            {title: "Read for 20 minutes", done: false, due: tasks.schedule.today, repeat: "daily"},
             {title: "Plan Sunday's bike ride", done: false}
         ])
     }
